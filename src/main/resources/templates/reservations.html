@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Reservations</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <header class="navbar">
+        <nav>
+            <a th:href="@{/api/home}" class="nav-link">Home</a>
+            <a th:href="@{/api/reservations/get}" class="nav-link">Reservations</a>
+        </nav>
+    </header>
+
+    <div class="header-controls">
+        <h2>Reservations</h2>
+        <select id="filterDropdown">
+            <option value="arriving" th:selected="${currentFilter == 'arriving'}">Arriving</option>
+            <option value="leaving" th:selected="${currentFilter == 'leaving'}">Leaving</option>
+            <option value="checked_in" th:selected="${currentFilter == 'checked_in'}">Checked In</option>
+            <option value="checked_out" th:selected="${currentFilter == 'checked_out'}">Checked Out</option>
+            <option value="cancelled" th:selected="${currentFilter == 'cancelled'}">Cancelled</option>
+        </select>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Room</th>
+                <th>Status</th>
+                <th>Guests</th>
+            </tr>
+        </thead>
+        <tbody id="reservationTableBody">
+            <th:block th:fragment="reservationRows">
+                <tr th:each="reservation : ${reservations}" th:onclick="|window.location.href='/api/reservations/get/' + ${reservation.id}|"  class="clickable-row">
+                    <td th:text="${reservation.reservationName}">1</td>
+                    <td th:text="${reservation.startDate}">2024-01-01</td>
+                    <td th:text="${reservation.endDate}">2024-01-07</td>
+                    <td th:text="${reservation.room.roomNumber}">Room 101</td>
+                    <td th:text="${reservation.status}">Upcoming</td>
+                    <td th:text="${reservation.guests.size()}">2</td>
+                </tr>
+            </th:block>
+        </tbody>
+    </table>
+
+    <div id="scrollTrigger" th:attr="data-has-next=${hasNextPage}"></div>
+    <div id="loading">Loading more reservations...</div>
+
+    <script>
+        let currentPage = 0;
+        let isFetching = false;
+        const filterDropdown = document.getElementById('filterDropdown');
+        const scrollTrigger = document.getElementById('scrollTrigger');
+        const tableBody = document.getElementById('reservationTableBody');
+        const loadingDiv = document.getElementById('loading');
+
+        async function fetchReservations(page, filter, append = true){
+            if(isFetching) return;
+            isFetching = true;
+            if(append) loadingDiv.style.display = 'block';
+
+            try {
+                const response = await fetch(`/api/reservations/get?filter=${filter}&page=${page}`, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+
+                const htmlString = await response.text();
+
+                if(append){
+                    tableBody.insertAdjacentHTML('beforeend', htmlString);
+                }else {
+                    tableBody.innerHTML = htmlString; // Replace entirely if changing filters
+                }
+
+                // Check if there are more data (we parse the fragment for the hidden attribute we could set,
+                // or just rely on an empty response to stop pagination)
+
+                if(htmlString.trim() === "") {
+                    scrollTrigger.dataset.hasNext = 'false';
+                }
+
+            } catch (error) {
+                console.error('Error fetching reservations:', error);
+            } finally {
+                isFetching = false;
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        filterDropdown.addEventListener('change', () => {
+            currentPage = 0;
+            scrollTrigger.dataset.hasNext = 'true'; // Reset pagination when changing filters
+            fetchReservations(currentPage, filterDropdown.value, false);
+        });
+
+        // 2. Infinite Scroll using Intersection Observer
+        const observer = new IntersectionObserver((entries) => {
+            const trigger = entries[0];
+
+            // If the invisible trigger div enters the screen, and we have more pages
+            if(trigger.isIntersecting && scrollTrigger.dataset.hasNext !== 'false' && !isFetching) {
+                currentPage++;
+                fetchReservations(currentPage, filterDropdown.value, true);
+            }
+        }, { rootMargin: "100px" });
+
+        observer.observe(scrollTrigger);
+    </script>
+</body>
+</html>

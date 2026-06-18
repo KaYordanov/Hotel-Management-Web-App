@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Select a Room</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <header class="navbar">
+        <nav>
+            <a th:href="@{/api/home}" class="nav-link">Home</a>
+            <a th:href="@{/api/reservations/get}" class="nav-link">Reservations</a>
+        </nav>
+    </header>
+
+    <div class="detail-container">
+        <h2>Available Rooms</h2>
+
+        <div class="card-box full-width">
+            <table class="guest-table" th:if="${!rooms.isEmpty()}">
+                <thead>
+                    <tr>
+                        <th>Room Number</th>
+                        <th>Type</th>
+                        <th>Capacity</th>
+                        <th>Price per Night</th>
+                        <th>Description</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="room : ${rooms}">
+                        <td th:text="${room.roomNumber}">101</td>
+                        <td th:text="${room.roomType.roomCategory}">Single</td>
+                        <td th:text="${room.roomType.capacity}">1</td>
+                        <td th:text="${room.roomType.pricePerNight}">1.00</td>
+                        <td th:text="${room.roomType.description}">Some room description.</td>
+                        <td>
+                            <form th:action="@{/api/reservations/room/{reservationId}(reservationId=${reservationId})}" method="POST">
+                                <input type="hidden" name="newRoomId" th:value="${room.id}" />
+
+                                <button type="submit" class="btn-save">Assign Room</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p th:if="${rooms.isEmpty()}" class="no-data-message">
+                No rooms are available for the selected dates. Please change your reservation dates.
+            </p>
+
+        </div>
+    </div>
+</body>
+</html>
