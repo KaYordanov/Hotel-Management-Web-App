@@ -34,7 +34,7 @@ public class OpenAiVisionService {
             throw new IllegalArgumentException("Image data is missing");
         }
 
-        System.out.println("Успешно получена снимка с дължина: " + base64Image.length() + " символа");
+        System.out.println("Received image successfully");
 
         if(base64Image.contains(",")){
             base64Image = base64Image.split(",")[1];
@@ -78,19 +78,6 @@ public class OpenAiVisionService {
                 .prompt(prompt)
                 .call()
                 .content();
-
-
-        // Delete later !!!!
-        System.out.println("OpenAI response:");
-        System.out.println(responseJson);
-
-        /*
-        GuestDTO response = chatClient
-                .prompt(prompt)
-                .call()
-                .entity(GuestDTO.class);
-
-         */
 
         GuestDTO response = converter.convert(responseJson);
 

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Profile</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="navbar">
+    <nav>
+        <a th:href="@{/api/home}" class="nav-link">Home</a>
+    </nav>
+</header>
+
+<div class="registration-container">
+    <div class="card-box">
+        <h2 style="margin-bottom: 20px; color: #333;">
+            Edit Employee Profile
+        </h2>
+
+        <div th:if="${successMessage}" class="alert-success" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="alert-danger" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/users/edit/{username}(username=${username})}" th:object="${userDTO}" method="POST">
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="form-group">
+                    <label>First Name:</label>
+                    <input type="text" th:field="*{firstName}" required />
+                </div>
+                <div class="form-group">
+                    <label>Last Name:</label>
+                    <input type="text" th:field="*{lastName}" required />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Username:</label>
+                <input type="text" th:field="*{username}" required />
+            </div>
+
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" th:field="*{email}" required />
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="form-group">
+                    <label>Password:</label>
+                    <input type="password" name="password"/>
+                </div>
+                <div class="form-group">
+                    <label>Salary ($):</label>
+                    <input type="number" step="0.01" th:field="*{salary}" required />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Role:</label>
+                <select th:field="*{role}" required>
+                    <option value="">-- Select Role --</option>
+                    <option th:each="roleOpt : ${T(com.hotel.app.enums.Role).values()}"
+                            th:value="${roleOpt}"
+                            th:text="${roleOpt}">
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-actions-container" style="margin-top: 25px;">
+                <button type="submit" class="btn-save" style="width: 100%;">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+</body>
+</html>

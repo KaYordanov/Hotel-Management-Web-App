@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <title>Users</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="navbar">
+    <nav>
+        <a th:href="@{/api/home}" class="nav-link">Home</a>
+    </nav>
+</header>
+
+<table class="users-table">
+    <thead>
+    <tr>
+        <th>Username</th>
+        <th>Full Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Salary</th>
+        <th style="text-align: right;"></th>
+    </tr>
+    </thead>
+    <tbody id="usersTableBody">
+    <th:block th:fragment="userRows">
+        <tr th:each="user : ${users}" th:data-username="${user.username}" onclick="window.location.href='/users/edit/' + this.getAttribute('data-username')" class="clickable-row">
+            <td th:text="${user.username}">john</td>
+            <td th:text="${user.firstName + ' ' + user.lastName}">John Doe</td>
+            <td th:text="${user.email}">john@hotel.com</td>
+            <td th:text="${user.role}">RECEPTIONIST</td>
+            <td th:text="${user.salary} + ' lv.'">1500.00</td>
+            <td style="text-align: right;">
+                <form th:action="@{/users/delete/{username}(username=${user.username})}" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn-delete" onclick="event.stopPropagation(); return confirm('Are you sure you want to delete this user?');">
+                        Delete
+                    </button>
+                </form>
+            </td>
+        </tr>
+    </th:block>
+    </tbody>
+</table>
+</body>
+</html>

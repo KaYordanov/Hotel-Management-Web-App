@@ -1,6 +1,7 @@
 package com.hotel.app.controller;
 
 import com.hotel.app.dtos.GuestDTO;
+import com.hotel.app.dtos.CreateReservationRequestDTO;
 import com.hotel.app.entities.Guest;
 import com.hotel.app.entities.Reservation;
 
@@ -8,11 +9,12 @@ import com.hotel.app.services.ReservationService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
+import java.security.Principal;
 
 @Controller
 @RequestMapping("/api/reservations")
@@ -23,8 +25,8 @@ public class ReservationController {
         this.reservationService = reservationService;
     }
 
-    // връща всички
     @GetMapping("/get")
+    @PreAuthorize("hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')")
     public String getReservationsPage(
             @RequestParam(defaultValue = "arriving") String filter,
             @RequestParam(defaultValue = "0") int page,
@@ -48,8 +50,9 @@ public class ReservationController {
         return "reservations";
     }
 
-    // връща конкретна резервация
+
     @GetMapping("/get/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')")
     public String getReservation(@PathVariable Long id, Model model) {
         Reservation existingReservation = reservationService.getReservationById(id);
 
@@ -61,6 +64,7 @@ public class ReservationController {
 
 
     @PostMapping("/update/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')")
     public String editReservation(@PathVariable Long id, @ModelAttribute Reservation reservation) {
         reservationService.updateReservation(id, reservation);
 
@@ -68,6 +72,7 @@ public class ReservationController {
     }
 
     @PostMapping("/room/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')")
     public String editReservationRoom(@PathVariable Long id, @RequestParam Long newRoomId) {
         reservationService.assignOrChangeRoom(id, newRoomId);
 
@@ -75,6 +80,7 @@ public class ReservationController {
     }
 
     @PostMapping("/{reservationId}/add-guest")
+    @PreAuthorize("hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')")
     public String addGuestToReservation(@PathVariable("reservationId") Long reservationId, @ModelAttribute GuestDTO guestDTO) {
         reservationService.addGuestToReservation(reservationId, guestDTO);
 
@@ -82,13 +88,41 @@ public class ReservationController {
     }
 
     @PostMapping("/{reservationId}/remove-guest/{guestId}")
+    @PreAuthorize("hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')")
     public String removeGuestFromReservation(@PathVariable("reservationId") Long reservationId, @PathVariable("guestId") Long guestId) {
         reservationService.removeGuestFromReservation(reservationId, guestId);
 
         return "redirect:/api/reservations/get/" + reservationId;
     }
 
+    @PostMapping("/create")
+    @PreAuthorize("hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')")
+    public String createReservation(@ModelAttribute CreateReservationRequestDTO reservation,
+                                    @RequestParam(value = "room") Long roomId,
+                                    Principal principal ) {
+
+        Reservation newReservation = reservationService.createReservation(reservation, principal.getName(), roomId);
+
+        /*
+        if (roomId != null) {
+            reservationService.assignOrChangeRoom(newReservation.getId(), roomId);
+        }
+
+         */
+
+        return "redirect:/api/reservations/get";
+    }
+
+    @GetMapping("/create")
+    @PreAuthorize("hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')")
+    public String showCreateReservationForm(Model model) {
+        model.addAttribute("reservation", new Reservation());
+
+        return "reservation";
+    }
+
     @PostMapping("/delete/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')")
     public String deleteReservation(@PathVariable Long id) {
         reservationService.deleteReservation(id);
 

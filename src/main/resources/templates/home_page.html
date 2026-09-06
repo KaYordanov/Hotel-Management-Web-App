@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:sec="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,8 +10,25 @@
     <header class="navbar">
         <nav>
             <a th:href="@{/api/home}" class="nav-link">Home</a>
-            <a th:href="@{/api/reservations/get}" class="nav-link">Reservations</a>
+            <a th:href="@{/api/reservations/get}" sec:authorize="hasAnyRole('ROLE_RECEPTIONIST','ROLE_MANAGER')" class="nav-link">Reservations</a>
+            <a th:href="@{/users/register}" sec:authorize="hasRole('ROLE_MANAGER')" class="nav-link">Register User</a>
+            <a th:href="@{/menu/drinks}" sec:authorize="hasRole('ROLE_WAITER')" class="nav-link">Bar Menu</a>
+            <a th:href="@{/users/}" sec:authorize="hasRole('ROLE_MANAGER')" class="nav-link">Edit Employee Profile</a>
         </nav>
+
+        <div class="user-menu-container" id="userMenuBtn">
+            <div class="username-display">
+                &#128100; <span sec:authentication="name">User</span> &#9662;
+            </div>
+
+            <div class="dropdown-content" id="userDropdown">
+                <a th:href="@{/users/edit}">Edit Profile</a>
+
+                <form th:action="@{/logout}" method="post" class="logout-form">
+                    <button type="submit">Logout</button>
+                </form>
+            </div>
+        </div>
     </header>
 
     <main class="hero">
@@ -19,5 +36,23 @@
             <h1>Navigate your hotel with ease and efficiency</h1>
         </div>
     </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const userMenuBtn = document.getElementById("userMenuBtn");
+            const userDropdown = document.getElementById("userDropdown");
+
+            userMenuBtn.addEventListener("click", function(event) {
+                userDropdown.classList.toggle("show");
+                event.stopPropagation();
+            });
+
+            window.addEventListener("click", function(event) {
+                if (!userMenuBtn.contains(event.target)) {
+                    userDropdown.classList.remove("show");
+                }
+            });
+        });
+    </script>
 </body>
 </html>

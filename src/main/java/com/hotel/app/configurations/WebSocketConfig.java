@@ -18,7 +18,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(twilioMediaStreamHandler, "/twilio/stream") // такъв ли пе ми е path-a "/twilio/stream" ?????
-                .setAllowedOrigins("*"); // ВАЖНО: Позволяваме връзки отвсякъде, за да не ни блокира ngrok
+        registry.addHandler(twilioMediaStreamHandler, "/twilio/stream")
+                .setAllowedOrigins("*");
     }
 }

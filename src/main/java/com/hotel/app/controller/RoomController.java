@@ -24,14 +24,12 @@ public class RoomController {
 
     @GetMapping("/get")
     public String getRoomsPage() {
-        // returning all rooms
 
         return "rooms";
     }
 
     @GetMapping("/get/{id}")
     public String getRoom(@RequestParam Long id) {
-        // returning specific room by id
 
         return "room";
     }
@@ -41,9 +39,8 @@ public class RoomController {
                                     @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
                                     @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
                                     Model model) {
-        List<Room> availableRooms = roomService.getAvailableRooms(startDate, endDate);
 
-        // catch 404 not found for availableRooms
+        List<Room> availableRooms = roomService.getAvailableRooms(startDate, endDate);
 
         model.addAttribute("rooms", availableRooms);
         model.addAttribute("reservationId", reservationId);

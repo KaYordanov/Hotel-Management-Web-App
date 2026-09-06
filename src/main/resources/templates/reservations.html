@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <title>Reservations</title>
@@ -15,13 +15,22 @@
 
     <div class="header-controls">
         <h2>Reservations</h2>
-        <select id="filterDropdown">
-            <option value="arriving" th:selected="${currentFilter == 'arriving'}">Arriving</option>
-            <option value="leaving" th:selected="${currentFilter == 'leaving'}">Leaving</option>
-            <option value="checked_in" th:selected="${currentFilter == 'checked_in'}">Checked In</option>
-            <option value="checked_out" th:selected="${currentFilter == 'checked_out'}">Checked Out</option>
-            <option value="cancelled" th:selected="${currentFilter == 'cancelled'}">Cancelled</option>
-        </select>
+
+        <div class="action-filters">
+            <a th:href="@{/api/reservations/create}"
+               sec:authorize="hasAnyRole('ROLE_MANAGER', 'ROLE_RECEPTIONIST')"
+               class="btn-create">
+                + Create
+            </a>
+
+            <select id="filterDropdown">
+                <option value="arriving" th:selected="${currentFilter == 'arriving'}">Arriving</option>
+                <option value="leaving" th:selected="${currentFilter == 'leaving'}">Leaving</option>
+                <option value="checked_in" th:selected="${currentFilter == 'checked_in'}">Checked In</option>
+                <option value="checked_out" th:selected="${currentFilter == 'checked_out'}">Checked Out</option>
+                <option value="cancelled" th:selected="${currentFilter == 'cancelled'}">Cancelled</option>
+            </select>
+        </div>
     </div>
 
     <table>
@@ -75,11 +84,8 @@
                 if(append){
                     tableBody.insertAdjacentHTML('beforeend', htmlString);
                 }else {
-                    tableBody.innerHTML = htmlString; // Replace entirely if changing filters
+                    tableBody.innerHTML = htmlString;
                 }
-
-                // Check if there are more data (we parse the fragment for the hidden attribute we could set,
-                // or just rely on an empty response to stop pagination)
 
                 if(htmlString.trim() === "") {
                     scrollTrigger.dataset.hasNext = 'false';
@@ -95,15 +101,13 @@
 
         filterDropdown.addEventListener('change', () => {
             currentPage = 0;
-            scrollTrigger.dataset.hasNext = 'true'; // Reset pagination when changing filters
+            scrollTrigger.dataset.hasNext = 'true';
             fetchReservations(currentPage, filterDropdown.value, false);
         });
 
-        // 2. Infinite Scroll using Intersection Observer
         const observer = new IntersectionObserver((entries) => {
             const trigger = entries[0];
 
-            // If the invisible trigger div enters the screen, and we have more pages
             if(trigger.isIntersecting && scrollTrigger.dataset.hasNext !== 'false' && !isFetching) {
                 currentPage++;
                 fetchReservations(currentPage, filterDropdown.value, true);

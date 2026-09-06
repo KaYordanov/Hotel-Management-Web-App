@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <title>Reservation</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
+
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
 </head>
 <body>
     <header class="navbar">
@@ -14,20 +17,20 @@
     </header>
 
     <div class="detail-container">
-        <h2>Reservation Management</h2>
+        <h2 th:text="${reservation.id == null ? 'Create New Reservation' : 'Reservation Management'}">Reservation Management</h2>
 
         <div class="box-layout">
             <div class="card-box">
                 <h3>Core Information</h3>
 
-                <div class="audit-info">
+                <div class="audit-info" th:if="${reservation.id != null}">
                     <p><strong>Created:</strong> <span th:text="${#temporals.format(reservation.createdAt, 'dd-MM-yyyy HH:mm')}">2024-01-01T12:00:00</span></p>
                     <p><strong>Last Modified:</strong> <span th:text="${#temporals.format(reservation.modifiedAt, 'dd-MM-yyyy HH:mm')}">2024-01-02T15:30:00</span></p>
-                    <p><strong>Created By:</strong> <span th:text="${reservation.createdBy.username}">Receptionist</span></p>
+                    <p><strong>Created By:</strong> <span th:text="${reservation.createdBy?.username ?: 'Deleted employee profile'}">Deleted employee profile</span></p>
                     <hr class="form-divider" style="margin: 15px 0;">
                 </div>
 
-                <form th:action="@{/api/reservations/update/{id}(id=${reservation.id})}" th:object="${reservation}" method="POST">
+                <form th:object="${reservation}" method="POST" th:action="@{${reservation.id == null ? '/api/reservations/create' : '/api/reservations/update/' + reservation.id}}">
                     <div class="form-group">
                         <label>Reservation Holder:</label>
                         <input type="text" th:field="*{reservationName}" />
@@ -48,19 +51,28 @@
                         </select>
                     </div>
 
-                    <div class="form-actions-container" style="display: inline-block;">
-                        <button type="submit" class="btn-save">Update Details</button>
+                    <div>
+                        <div class="form-group" th:if="${reservation.id == null}">
+                            <label style="color: #007bff; font-weight: bold;">Assign Room:</label>
+                            <select th:field="*{room}" id="roomSelect" required style="border: 2px solid #007bff;">
+                                <option value="">-- Please select Start and End dates first --</option>
+                            </select>
+                        </div>
                     </div>
-                </form>
 
-                <form th:action="@{/api/reservations/delete/{id}(id=${reservation.id})}" method="POST" class="delete-res-form">
-                    <button type="submit" class="btn-delete" onclick="return confirm('CRITICAL: Are you sure you want to permanently delete this reservation and all registered guests?');">
-                        Delete Reservation
-                    </button>
+                    <div class="form-actions-container">
+                        <button type="submit" class="btn-save" th:text="${reservation.id == null ? 'Create Reservation' : 'Update Details'}">
+                            Update Details
+                        </button>
+
+                        <button th:if="${reservation.id != null}" type="submit" class="btn-delete" th:formaction="@{/api/reservations/delete/{id}(id=${reservation.id})}" onclick="return confirm('CRITICAL: Are you sure you want to permanently delete this reservation and all registered guests?');">
+                            Delete Reservation
+                        </button>
+                    </div>
                 </form>
             </div>
 
-            <div class="card-box room-box">
+            <div class="card-box room-box" th:if="${reservation.id != null}">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <h3>Assigned Room</h3>
 
@@ -82,7 +94,7 @@
                 </div>
             </div>
 
-            <div class="total-price-box">
+            <div class="total-price-box" th:if="${reservation.id != null}">
                 <h4>Total Stay Cost</h4>
                 <div class="price-display">
                     <span class="currency">$</span>
@@ -91,7 +103,7 @@
                 <p class="price-subtitle" id="nightsCount">Calculated for 0 nights</p>
             </div>
 
-            <div class="card-box full-width">
+            <div class="card-box full-width" th:if="${reservation.id != null}">
                 <h3>Registered Guests (<span th:text="${reservation.guests.size()}">0</span>)</h3>
 
                 <table class="guest-table" th:if="${!reservation.guests.isEmpty()}">
@@ -120,12 +132,14 @@
                     </tr>
                     </tbody>
                 </table>
+
                 <p th:if="${reservation.guests.isEmpty()}" class="no-data">No guests registered yet. Fill the form below during Check-In.</p>
 
                 <div class="guest-form-header form-divider">
                     <h4 class="form-divider">Add Guest Details (Check-In)</h4>
                     <button type="button" class="btn-scan" onclick="openCameraModal()">Scan ID</button>
                 </div>
+
                 <form th:action="@{/api/reservations/{reservationId}/add-guest(reservationId=${reservation.id})}" th:object="${newGuest}" method="POST" class="guest-form">
                     <div class="form-grid">
                         <div class="form-group">
@@ -159,7 +173,7 @@
         </div>
     </div>
 
-    <div id="cameraModal" class="modal-overlay">
+    <div id="cameraModal" class="modal-overlay" style="display: none;">
         <div class="modal-content">
             <h3>Scan Guest Document</h3>
 
@@ -186,13 +200,14 @@
         document.addEventListener("DOMContentLoaded", function() {
             const startDateInput = document.getElementById("startDate");
             const endDateInput = document.getElementById("endDate");
-            const pricePerNightStr = document.getElementById("pricePerNight").innerText;
+            const pricePerNightStr = document.getElementById("pricePerNight");
             const totalDisplay = document.getElementById("calculatedTotal");
             const nightsCountDisplay = document.getElementById("nightsCount");
-            const pricePerNight = parseFloat(pricePerNightStr);
+
+            const pricePerNight = pricePerNightStr ? parseFloat(pricePerNightStr.innerText) : 0;
 
             function calculateTotal() {
-                if(!startDateInput.value || !endDateInput.value) {
+                if(!startDateInput.value || !endDateInput.value || !startDateInput.value || !endDateInput.value || !totalDisplay) {
                     return;
                 }
 
@@ -214,21 +229,62 @@
 
             calculateTotal();
 
-            startDateInput.addEventListener('change', calculateTotal);
-            endDateInput.addEventListener('change', calculateTotal);
+            async function fetchAvailableRoomsForDropdown() {
+                const roomSelect = document.querySelector('select[name="room"]');
+
+                if (!roomSelect || !startDateInput.value || !endDateInput.value) return;
+
+                console.log("Sending request for rooms for dates", startDateInput.value, "to", endDateInput.value);
+
+                const start = new Date(startDateInput.value);
+                const end = new Date(endDateInput.value);
+
+                if(start > end) {
+                    roomSelect.innerHTML = '<option value="">Invalid dates selected. Start date must be before end date.</option>';
+                    return;
+                }
+
+                roomSelect.innerHTML = '<option value="">Loading available rooms...</option>';
+
+                try {
+                    const response = await fetch(`/api/rooms/available-json?startDate=${startDateInput.value}&endDate=${endDateInput.value}`);
+                    if (!response.ok) throw new Error("Error loading rooms");
+
+                    const rooms = await response.json();
+
+                    if (rooms.length === 0) {
+                        roomSelect.innerHTML = '<option value="">No rooms available for these dates</option>';
+                        return;
+                    }
+
+                    roomSelect.innerHTML = '<option value="">-- Select an Available Room --</option>';
+                    rooms.forEach(room => {
+                        const option = document.createElement('option');
+                        option.value = room.id;
+                        option.text = `Room ${room.roomNumber} (${room.type}) - $${room.price}/night`;
+                        roomSelect.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error("Error:", error);
+                    roomSelect.innerHTML = '<option value="">Error loading rooms</option>';
+                }
+            }
+
+            if(startDateInput) {
+                startDateInput.addEventListener('change', () => { calculateTotal(); fetchAvailableRoomsForDropdown(); });
+            }
+            if(endDateInput) {
+                endDateInput.addEventListener('change', () => { calculateTotal(); fetchAvailableRoomsForDropdown(); });
+            }
         });
 
-
-        // --- Camera & OCR Logic ---
         let videoStream = null;
 
-        // 1. Open Modal & Start Camera
         async function openCameraModal() {
             document.getElementById('cameraModal').style.display = 'flex';
             const videoElement = document.getElementById('cameraStream');
 
             try {
-                // Request access to the webcam
                 videoStream = await navigator.mediaDevices.getUserMedia({
                     video: { width: { ideal: 1280 }, height: { ideal: 720 } }
                 });
@@ -241,49 +297,39 @@
             }
         }
 
-        // 2. Close Modal & Stop Camera
         function closeCameraModal() {
             document.getElementById('cameraModal').style.display = 'none';
 
-            // Stop all video tracks to turn off the webcam light
             if (videoStream) {
                 videoStream.getTracks().forEach(track => track.stop());
                 videoStream = null;
             }
 
-            // Reset UI state for next time
             retakePhoto();
         }
 
-        // 3. Take the Snapshot
         function capturePhoto() {
             const video = document.getElementById('cameraStream');
             const canvas = document.getElementById('hiddenCanvas');
             const imagePreview = document.getElementById('snapshotResult');
 
-            // Set canvas dimensions to match the video feed
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
 
-            // Draw the current video frame onto the hidden canvas
             const context = canvas.getContext('2d');
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-            // Convert canvas to Base64 image string (JPEG)
             const base64Image = canvas.toDataURL('image/jpeg', 0.9);
 
-            // Show image, hide video
             imagePreview.src = base64Image;
             imagePreview.style.display = 'block';
             video.style.display = 'none';
 
-            // Swap buttons
             document.getElementById('btnCapture').style.display = 'none';
             document.getElementById('btnRetake').style.display = 'block';
             document.getElementById('btnApprove').style.display = 'block';
         }
 
-        // 4. Retake Photo (Go back to live video)
         function retakePhoto() {
             document.getElementById('snapshotResult').style.display = 'none';
             document.getElementById('cameraStream').style.display = 'block';
@@ -293,23 +339,23 @@
             document.getElementById('aiLoadingText').style.display = 'none';
         }
 
-        // 5. Approve Photo and Send to AI Backend
         async function approvePhoto() {
             const base64Image = document.getElementById('snapshotResult').src;
 
-            // Show loading text, hide action buttons
             document.getElementById('aiLoadingText').style.display = 'block';
             document.getElementById('btnRetake').style.display = 'none';
             document.getElementById('btnApprove').style.display = 'none';
 
-            console.log("Изпращане на снимка към сървъра. Дължина:", base64Image.length);
+            const csrfToken = document.querySelector("meta[name='_csrf']").getAttribute("content");
+            const csrfHeader = document.querySelector("meta[name='_csrf_header']").getAttribute("content");
+
+            console.log("Sending image to backend. Length:", base64Image.length);
 
             try {
-                // Send the POST request to your updated Spring Boot Controller
                 const response = await fetch('/api/scan-passport', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({ "image": base64Image }) // Sending as JSON payload
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', [csrfHeader]: csrfToken},
+                    body: JSON.stringify({ "image": base64Image })
                 });
 
                 if (!response.ok) {
@@ -318,7 +364,6 @@
 
                 const guestData = await response.json();
 
-                // Populate the HTML form inputs automatically!
                 document.getElementById('firstName').value = guestData.firstName || '';
                 document.getElementById('lastName').value = guestData.lastName || '';
                 document.getElementById('nationality').value = guestData.nationality || '';
@@ -326,13 +371,12 @@
                 document.getElementById('issueDate').value = guestData.issueDate || '';
                 document.getElementById('expirationDate').value = guestData.expirationDate || '';
 
-                // Close the camera and let the user review the populated form
                 closeCameraModal();
 
             } catch (error) {
                 console.error("Failed to process document:", error);
                 alert("Data extraction failed. You may need to enter the data manually.");
-                retakePhoto(); // Reset UI so they can try again
+                retakePhoto();
             }
         }
     </script>

@@ -1,14 +1,19 @@
 package com.hotel.app.services;
 
 import com.hotel.app.dtos.GuestDTO;
+import com.hotel.app.dtos.CreateReservationRequestDTO;
 import com.hotel.app.entities.Guest;
 import com.hotel.app.entities.Reservation;
 import com.hotel.app.entities.Room;
+import com.hotel.app.entities.User;
 import com.hotel.app.enums.ReservationStatus;
+import com.hotel.app.exceptions.RoomNotFoundException;
 import com.hotel.app.mapper.GuestMapper;
+import com.hotel.app.mapper.ReservationMapper;
 import com.hotel.app.repositories.GuestRepository;
 import com.hotel.app.repositories.ReservationRepository;
 import com.hotel.app.repositories.RoomRepository;
+import com.hotel.app.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,16 +27,21 @@ import java.time.LocalDateTime;
 public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final RoomRepository roomRepository;
+    private final UserRepository userRepository;
     private final GuestRepository guestRepository;
     private final GuestMapper guestMapper;
+    private final ReservationMapper reservationMapper;
+    private final RoomService roomService;
 
-    public ReservationService(ReservationRepository reservationRepository, RoomRepository roomRepository, GuestRepository guestRepository, GuestMapper guestMapper) {
+    public ReservationService(ReservationRepository reservationRepository, RoomRepository roomRepository, UserRepository userRepository, GuestRepository guestRepository, GuestMapper guestMapper, ReservationMapper reservationMapper, RoomService roomService) {
         this.reservationRepository = reservationRepository;
         this.roomRepository = roomRepository;
+        this.userRepository = userRepository;
         this.guestRepository = guestRepository;
         this.guestMapper = guestMapper;
+        this.reservationMapper = reservationMapper;
+        this.roomService = roomService;
     }
-
 
     public Reservation getReservationById(Long reservationId) {
         Reservation reservation = reservationRepository.findById(reservationId).orElseThrow(() -> new EntityNotFoundException("Reservation not found with id: " + reservationId));
@@ -93,14 +103,14 @@ public class ReservationService {
         reservationRepository.save(existingReservation);
     }
 
-    public void assignOrChangeRoom(Long reservationId, Long roomId) {
+    public Reservation assignOrChangeRoom(Long reservationId, Long roomId) {
         Reservation reservation = getReservationById(reservationId);
-        Room room = roomRepository.findById(roomId).orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
 
         reservation.setRoom(room);
-        reservation.setModifiedAt(LocalDateTime.now());
 
-        reservationRepository.save(reservation);
+        return reservationRepository.save(reservation);
     }
 
     public void addGuestToReservation(Long id, GuestDTO guestDTO) {
@@ -128,8 +138,44 @@ public class ReservationService {
 
     @Transactional
     public void deleteReservation(Long id) {
-        Reservation reservation = reservationRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Reservation not found with id: " + id));
+        Reservation reservation = reservationRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Reservation not found with id: " + id));
 
         reservationRepository.delete(reservation);
+    }
+
+    @Transactional
+    public void deleteReservation(String reservationName){
+        Reservation reservation = reservationRepository.findByReservationName(reservationName)
+                .orElseThrow(() -> new EntityNotFoundException("Reservation not found with name: " + reservationName));
+
+        reservationRepository.delete(reservation);
+    }
+
+    @Transactional
+    public Reservation createReservation(CreateReservationRequestDTO reservationRequest, String creatorUsername) {
+        User creator = userRepository.findByUsername(creatorUsername)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with username: " + creatorUsername));
+
+        Reservation newReservation = reservationMapper.toEntity(reservationRequest);
+
+        newReservation.setCreatedBy(creator);
+
+        return reservationRepository.save(newReservation);
+    }
+
+    @Transactional
+    public Reservation createReservation(CreateReservationRequestDTO reservationRequest, String creatorUsername, Long roomId) {
+        Reservation newReservation = reservationMapper.toEntity(reservationRequest);
+
+        User creator = userRepository.findByUsername(creatorUsername)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with username: " + creatorUsername));
+
+        Room room = roomService.checkRoomAvailability(roomId, newReservation.getStartDate(), newReservation.getEndDate());
+
+        newReservation.setCreatedBy(creator);
+        newReservation.setRoom(room);
+
+        return reservationRepository.save(newReservation);
     }
 }

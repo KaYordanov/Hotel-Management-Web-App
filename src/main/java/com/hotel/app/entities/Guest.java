@@ -1,6 +1,7 @@
 package com.hotel.app.entities;
 
 import jakarta.persistence.*;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 
@@ -20,12 +21,15 @@ public class Guest {
     @Column(nullable = true, length = 50)
     private String nationality;
 
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
     @Column(name = "date_of_birth", nullable = true)
     private LocalDate dateOfBirth;
 
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
     @Column(name = "date_of_issue", nullable = true)
     private LocalDate issueDate;
 
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
     @Column(name = "date_of_expiration", nullable = true)
     private LocalDate expirationDate;
 

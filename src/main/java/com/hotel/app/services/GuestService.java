@@ -20,7 +20,6 @@ public class GuestService {
         this.reservationService = reservationService;
     }
 
-
     @Transactional
     public void create(Long reservationId, GuestDTO dto) {
         Reservation reservation = reservationService.getReservationById(reservationId);

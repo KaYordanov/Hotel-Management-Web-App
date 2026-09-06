@@ -128,3 +128,65 @@ WHERE id = 1;
 UPDATE reservations 
 SET end_date = '2026-06-01', status = 'CHECKED_IN' 
 WHERE id = 2;
+
+ALTER TABLE users 
+MODIFY COLUMN role ENUM(
+    'RECEPTIONIST', 'MANAGER', 'SERVER', 'CHEF', 'HOUSEKEEPING', 
+    'ROLE_RECEPTIONIST', 'ROLE_MANAGER', 'ROLE_SERVER', 'ROLE_CHEF', 'ROLE_HOUSEKEEPING'
+);
+
+UPDATE users
+SET role = "ROLE_RECEPTIONIST"
+WHERE id = 1;
+
+ALTER TABLE users
+MODIFY COLUMN role ENUM ('ROLE_RECEPTIONIST', 'ROLE_MANAGER', 'ROLE_WAITER');
+
+SET SQL_SAFE_UPDATES = 0;
+
+UPDATE reservations
+SET status = 'CHECKED_OUT'
+WHERE status = 'CHECKED_IN';
+
+SET SQL_SAFE_UPDATES = 1;
+
+ALTER TABLE reservations 
+MODIFY COLUMN room_id BIGINT NULL;
+
+DELETE FROM reservations
+WHERE id = 61; 
+
+DELETE FROM users
+WHERE id=2;
+
+INSERT INTO users (first_name, last_name, email, `password`, salary, username, `role`)
+VALUE ('Bobi', 'Georgiev', 'boby@mail.com', '123', 100, 'bob', 'ROLE_MANAGER');
+
+ALTER TABLE orders
+DROP COLUMN status;
+
+UPDATE drinks SET price = 2.50 WHERE id = 1; 
+UPDATE drinks SET price = 2.50 WHERE id = 2; 
+UPDATE drinks SET price = 2.00 WHERE id = 3; 
+UPDATE drinks SET price = 3.50 WHERE id = 4; 
+UPDATE drinks SET price = 6.00 WHERE id = 5; 
+UPDATE drinks SET price = 11.00 WHERE id = 6; 
+UPDATE drinks SET price = 70.00 WHERE id = 7; 
+UPDATE drinks SET price = 95.00 WHERE id = 8;
+
+ALTER TABLE drinks MODIFY COLUMN price DECIMAL(10,2);
+
+ALTER TABLE reservations MODIFY COLUMN created_by_user_id BIGINT NULL;
+ALTER TABLE users DROP INDEX UK6dotkott2kjsp8vw4d0m25fb7;
+ALTER TABLE users DROP INDEX email;
+
+UPDATE users
+SET role = 'ROLE_WAITER'
+WHERE id = 4;
+
+UPDATE reservations
+set status = 'CHECKED_OUT'
+WHERE status = 'ACTIVE';
+
+DELETE FROM reservations 
+WHERE id IN (64, 65);

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Order Menu</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body style="background-color: #f4f7f6;">
+
+<header class="navbar">
+    <nav class="nav-left">
+        <a th:href="@{/api/home}" class="nav-link">Home</a>
+        <a th:href="@{/menu/drinks}" class="nav-link" style="color: #d4af37;">Bar Menu</a>
+    </nav>
+</header>
+
+<div class="menu-container">
+    <div class="menu-header">
+        <h2>Bar Menu</h2>
+    </div>
+
+    <div class="drinks-grid">
+        <div class="drink-card" th:each="drink : ${drinks}">
+
+            <div class="drink-image-wrapper">
+                <img th:src="@{'/images/' + ${drink.imageUrl}}" alt="Picture of the drink" class="drink-image">
+            </div>
+
+            <div class="drink-info">
+                <h3 class="drink-name" th:text="${drink.name}">Coca Cola</h3>
+                <span class="drink-volume" th:text="${drink.volumeMl + ' мл.'}">330 ml.</span>
+            </div>
+
+            <div class="quantity-controls">
+                <button type="button" class="qty-btn btn-minus" th:onclick="'decreaseQty(' + ${drink.id} + ')'">-</button>
+
+                <span class="qty-display" th:id="'qty-val-' + ${drink.id}">0</span>
+
+                <button type="button" class="qty-btn btn-plus" th:onclick="'increaseQty(' + ${drink.id} + ')'">+</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="floating-order-panel">
+    <div class="panel-content">
+        <span class="order-summary-text">Chosen items: <strong id="total-items">0</strong></span>
+        <button type="button" class="btn-confirm-order" onclick="showOrderSummaryModal()">Confirm Order</button>
+    </div>
+</div>
+
+<div id="orderModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+        <h3>Преглед на сметката</h3>
+        <ul id="modal-order-list" class="order-summary-list"> </ul>
+        <div class="modal-total">
+            <span>Общо за плащане:</span>
+            <span id="modal-total-price">0.00 lv.</span>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+            <button type="button" class="btn-pay" onclick="confirmAndPay()">Save and pay</button>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+
+    const drinksList = /*[[${drinks}]]*/ [];
+
+    const drinksData = {};
+    drinksList.forEach(drink => {
+        drinksData[drink.id] = drink;
+    });
+
+    const orderItems = {};
+
+    function increaseQty(drinkId) {
+        if (!orderItems[drinkId]) {
+            orderItems[drinkId] = 0;
+        }
+        orderItems[drinkId]++;
+        updateDisplay(drinkId);
+    }
+
+    function decreaseQty(drinkId) {
+        if (orderItems[drinkId] && orderItems[drinkId] > 0) {
+            orderItems[drinkId]--;
+            updateDisplay(drinkId);
+        }
+    }
+
+    function updateDisplay(drinkId) {
+        const displaySpan = document.getElementById('qty-val-' + drinkId);
+        if (displaySpan) {
+            displaySpan.innerText = orderItems[drinkId];
+        }
+
+        let total = 0;
+        for (let id in orderItems) {
+            total += orderItems[id];
+        }
+
+        document.getElementById('total-items').innerText = total;
+    }
+
+    function showOrderSummaryModal() {
+        let hasItems = false;
+        let totalPrice = 0;
+        const listContainer = document.getElementById('modal-order-list');
+        listContainer.innerHTML = '';
+
+        for (let id in orderItems) {
+            let quantity = orderItems[id];
+            if (quantity > 0) {
+                hasItems = true;
+                let drink = drinksData[id];
+
+                let itemTotal = drink.price * quantity;
+                totalPrice += itemTotal;
+
+                let li = document.createElement('li');
+                li.innerHTML = `<span>${quantity}x ${drink.name}</span> <span>${itemTotal.toFixed(2)} lv.</span>`;
+                listContainer.appendChild(li);
+            }
+        }
+
+        if (!hasItems) {
+            alert("Please, choose at least one item to confirm the order.");
+            return;
+        }
+
+        document.getElementById('modal-total-price').innerText = totalPrice.toFixed(2) + " лв.";
+
+        document.getElementById('orderModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('orderModal').style.display = 'none';
+    }
+
+    // 4. НОВО: Реалното изпращане (AJAX) след натискане на зеления бутон "Запиши и Плати"
+    /*
+    Зашо добавяме csrfHeader и csrfToken в хедърите на fetch()? -> [csrfHeader]: csrfToken
+    Post заявката, когаот стигне до Spring бива отхвърлена, защото Spring Security изисква CSRF токен за POST заявки.
+    Този токен не се слага автоматично в този случай. когато изпращаме данни ръчно чрез fetch() (AJAX), браузърът не
+    добавя този код автоматично. Spring Security вижда POST заявка без таен код, решава, че това е хакерска атака,
+    и веднага връща статус 403 Forbidden. Затова твоят JavaScript попада винаги в else блока и показва грешката,
+    а Java контролерът изобщо не разбира, че някой се е опитал да се свърже с него.
+
+    Thymeleaf е достатъчно умен невидимо да добави едно скрито поле с таен код (CSRF Token) във формата ти. Spring Security вижда този код и пуска заявката.
+     */
+    async function confirmAndPay() {
+        try {
+            const csrfToken = /*[[${_csrf.token}]]*/ '';
+            const csrfHeader = /*[[${_csrf.headerName}]]*/ 'X-CSRF-TOKEN';
+
+            const response = await fetch('/api/orders/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    [csrfHeader]: csrfToken
+                },
+                body: JSON.stringify(orderItems)
+            });
+
+            if (response.ok) {
+                alert("Order created successfully!");
+                window.location.href = "/api/home";
+            } else {
+                alert("An error occurred during order creation.");
+            }
+        } catch (error) {
+            console.error("Error:", error);
+            alert("No server connection!");
+        }
+    }
+</script>
+</body>
+</html>
